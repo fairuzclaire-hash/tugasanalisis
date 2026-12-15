@@ -73,6 +73,7 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  const[selectedSub,setSelectedSub]=useState(sub||null);
  const[nilaiInput,setNilaiInput]=useState('');
  const[editMode,setEditMode]=useState(false);
+ const[savingNilai,setSavingNilai]=useState(false);
  
  // Filter submissions untuk pertemuan ini
  const pertemuanSubs = allSubs.filter(s=>s.mk==mk.id&&s.p==p);
@@ -97,11 +98,15 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
      setErr('Nilai harus angka 0-100');
      return;
    }
+   setSavingNilai(true);
+   setErr('');
    const e=await onSaveNilai(selectedSub._id,nilai);
-   if(e){setErr(e)}else{
-     setErr('');
+   setSavingNilai(false);
+   if(e){
+     setErr(e);
+   }else{
      setSelectedSub({...selectedSub,nilai,nilaiBy:DOSEN.name,nilaiAt:new Date().toISOString()});
-     setEditMode(false); // Keluar dari edit mode setelah save
+     setEditMode(false);
    }
  };
  
@@ -135,11 +140,12 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
            
            ${selectedSub.nilai!=null?(editMode?html`<div class="nilai-input">
              <label>Edit Nilai (0-100)</label>
-             <div style=${{display:'flex',gap:10,alignItems:'center'}}>
-               <input type="number" min="0" max="100" value=${nilaiInput} onChange=${e=>setNilaiInput(e.target.value)} placeholder="85"/>
-               <button class="btn" onClick=${saveNilai}>Simpan</button>
-               <button class="btn g" onClick=${()=>{setEditMode(false);setNilaiInput(selectedSub.nilai.toString())}}>Batal</button>
+             <div style=${{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+               <input type="number" min="0" max="100" value=${nilaiInput} onChange=${e=>setNilaiInput(e.target.value)} placeholder="85" disabled=${savingNilai}/>
+               <button class="btn" onClick=${saveNilai} disabled=${savingNilai}>${savingNilai?'Menyimpan...':'Simpan'}</button>
+               <button class="btn g" onClick=${()=>{setEditMode(false);setNilaiInput(selectedSub.nilai.toString())}} disabled=${savingNilai}>Batal</button>
              </div>
+             ${savingNilai&&html`<p style=${{fontSize:13,color:'var(--br)',marginTop:8}}>⏳ Sedang menyimpan nilai...</p>`}
            </div>`:html`<div class="nilai-section">
              <div class="nilai-label">Nilai Akhir</div>
              <div class="nilai-display">${selectedSub.nilai}</div>
@@ -148,10 +154,11 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
              <button class="btn" style=${{marginTop:12}} onClick=${()=>setEditMode(true)}>Edit Nilai</button>
            </div>`):html`<div class="nilai-input">
              <label>Berikan Nilai (0-100)</label>
-             <div style=${{display:'flex',gap:10,alignItems:'center'}}>
-               <input type="number" min="0" max="100" value=${nilaiInput} onChange=${e=>setNilaiInput(e.target.value)} placeholder="85"/>
-               <button class="btn" onClick=${saveNilai}>Simpan Nilai</button>
+             <div style=${{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+               <input type="number" min="0" max="100" value=${nilaiInput} onChange=${e=>setNilaiInput(e.target.value)} placeholder="85" disabled=${savingNilai}/>
+               <button class="btn" onClick=${saveNilai} disabled=${savingNilai}>${savingNilai?'Menyimpan...':'Simpan Nilai'}</button>
              </div>
+             ${savingNilai&&html`<p style=${{fontSize:13,color:'var(--br)',marginTop:8}}>⏳ Sedang menyimpan nilai...</p>`}
            </div>`}
            
            ${selectedSub.note&&html`<div style=${{background:'#f9fafb',border:'1px solid var(--ln)',borderRadius:12,padding:'12px 14px',margin:'16px 0'}}>
@@ -392,8 +399,10 @@ function App(){
      // Reload submissions
      const data=await apiCall('/api/submissions');
      setSubs(data);
-     notify('Nilai disimpan',`Nilai ${nilai} berhasil disimpan`);
+     notify('Nilai berhasil disimpan',`Nilai ${nilai} telah tersimpan`);
+     return null; // Success, no error
    }catch(e){
+     notify('Gagal menyimpan nilai','Terjadi kesalahan. Coba lagi.','err');
      return'Gagal menyimpan nilai. Coba lagi.';
    }
  };
