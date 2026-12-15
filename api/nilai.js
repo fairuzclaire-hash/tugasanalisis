@@ -1,5 +1,5 @@
 // API endpoint untuk save nilai
-import { connectDB } from './mongodb.js';
+import clientPromise from './mongodb.js';
 import { ObjectId } from 'mongodb';
 
 export default async function handler(req, res) {
@@ -29,7 +29,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Nilai must be number between 0-100' });
     }
 
-    const { db } = await connectDB();
+    const client = await clientPromise;
+    const db = client.db('tugasdb');
     const collection = db.collection('submissions');
 
     // Update submission dengan nilai
@@ -51,6 +52,6 @@ export default async function handler(req, res) {
     res.status(200).json({ success: true, nilai });
   } catch (error) {
     console.error('Error saving nilai:', error);
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(500).json({ error: 'Internal server error', details: error.message });
   }
 }
