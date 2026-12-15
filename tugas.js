@@ -72,6 +72,7 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  const[files,setFiles]=useState([]),[note,setNote]=useState(sub?sub.note||'':''),[err,setErr]=useState(''),[on,setOn]=useState(false),[busy,setBusy]=useState(false),inp=useRef();
  const[selectedSub,setSelectedSub]=useState(sub||null);
  const[nilaiInput,setNilaiInput]=useState('');
+ const[editMode,setEditMode]=useState(false);
  
  // Filter submissions untuk pertemuan ini
  const pertemuanSubs = allSubs.filter(s=>s.mk==mk.id&&s.p==p);
@@ -79,6 +80,7 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  useEffect(()=>{
    if(selectedSub){
      setNilaiInput(selectedSub.nilai!=null?selectedSub.nilai.toString():'');
+     setEditMode(false); // Reset edit mode saat ganti mahasiswa
    }
  },[selectedSub]);
  
@@ -96,7 +98,11 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
      return;
    }
    const e=await onSaveNilai(selectedSub._id,nilai);
-   if(e){setErr(e)}else{setErr('');setSelectedSub({...selectedSub,nilai,nilaiBy:DOSEN.name,nilaiAt:new Date().toISOString()})}
+   if(e){setErr(e)}else{
+     setErr('');
+     setSelectedSub({...selectedSub,nilai,nilaiBy:DOSEN.name,nilaiAt:new Date().toISOString()});
+     setEditMode(false); // Keluar dari edit mode setelah save
+   }
  };
  
  const getGrade=n=>{
@@ -127,12 +133,20 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
            <h3 style=${{margin:0,fontSize:18}}>${selectedSub.nama||'Mahasiswa'}</h3>
            <p style=${{margin:'4px 0 16px',color:'var(--mu)',fontSize:14}}>NIM: ${selectedSub.nim||'-'} · Dikumpulkan ${fmt(selectedSub.tanggal)}</p>
            
-           ${selectedSub.nilai!=null?html`<div class="nilai-section">
+           ${selectedSub.nilai!=null?(editMode?html`<div class="nilai-input">
+             <label>Edit Nilai (0-100)</label>
+             <div style=${{display:'flex',gap:10,alignItems:'center'}}>
+               <input type="number" min="0" max="100" value=${nilaiInput} onChange=${e=>setNilaiInput(e.target.value)} placeholder="85"/>
+               <button class="btn" onClick=${saveNilai}>Simpan</button>
+               <button class="btn g" onClick=${()=>{setEditMode(false);setNilaiInput(selectedSub.nilai.toString())}}>Batal</button>
+             </div>
+           </div>`:html`<div class="nilai-section">
              <div class="nilai-label">Nilai Akhir</div>
              <div class="nilai-display">${selectedSub.nilai}</div>
              <span class=${'nilai-grade '+getGrade(selectedSub.nilai).class}>${getGrade(selectedSub.nilai).grade}</span>
              <p style=${{marginTop:12,fontSize:13,color:'var(--mu)'}}>Dinilai oleh ${selectedSub.nilaiBy||'Dosen'} · ${fmt(selectedSub.nilaiAt)}</p>
-           </div>`:html`<div class="nilai-input">
+             <button class="btn" style=${{marginTop:12}} onClick=${()=>setEditMode(true)}>Edit Nilai</button>
+           </div>`):html`<div class="nilai-input">
              <label>Berikan Nilai (0-100)</label>
              <div style=${{display:'flex',gap:10,alignItems:'center'}}>
                <input type="number" min="0" max="100" value=${nilaiInput} onChange=${e=>setNilaiInput(e.target.value)} placeholder="85"/>
