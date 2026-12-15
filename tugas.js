@@ -50,8 +50,8 @@ function Typing({text}){const[n,setN]=useState(-1);
  useEffect(()=>{let iv;const t=setTimeout(()=>{iv=setInterval(()=>setN(x=>{if(x+1>=text.length)clearInterval(iv);return x+1}),32)},1900);return()=>{clearTimeout(t);clearInterval(iv)}},[text]);
  return html`<div class="bub" aria-label=${text}><span class="av">T</span>${n<0?html`<span class="dots"><span></span><span></span><span></span></span>`:html`<span>${text.slice(0,n)}${n<text.length&&html`<i class="cr"></i>`}</span>`}</div>`}
 
-function Modal({children,onClose}){useEffect(()=>{const k=e=>e.key=='Escape'&&onClose();addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
- return html`<div class="ov" onClick=${e=>e.target==e.currentTarget&&onClose()}><div class="md" role="dialog" aria-modal="true">${children}</div></div>`}
+function Modal({children,onClose,wide}){useEffect(()=>{const k=e=>e.key=='Escape'&&onClose();addEventListener('keydown',k);return()=>removeEventListener('keydown',k)},[]);
+ return html`<div class="ov" onClick=${e=>e.target==e.currentTarget&&onClose()}><div class=${'md'+(wide?' wide':'')} role="dialog" aria-modal="true">${children}</div></div>`}
 
 function Login({onViewer,onDos,onMhs}){const[r,setR]=useState(null),[n,setN]=useState(''),[p,setP]=useState(''),[e,setE]=useState('');
  const goMhs=()=>n.trim()!=AKUN.nim||p!=AKUN.pw?setE('NIM atau kata sandi salah. Periksa lagi lalu coba masuk kembali.'):onMhs();
@@ -108,7 +108,7 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  
  // Dosen view: sidebar + detail
  if(dos){
-   return html`<${Modal} onClose=${onClose}><div class="dh"><h2>Pertemuan ${p}</h2><p>${mk.n}, semester ${mk.s}</p></div>
+   return html`<${Modal} wide=${true} onClose=${onClose}><div class="dh"><h2>Pertemuan ${p}</h2><p>${mk.n}, semester ${mk.s}</p></div>
    ${pertemuanSubs.length===0?html`<div class="db"><div class="empty">Belum ada tugas yang dikumpulkan untuk pertemuan ini.</div></div>`:
    html`<div class="db" style=${{padding:0}}>
      <div class="detail-layout" style=${{padding:'20px 24px'}}>

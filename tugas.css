@@ -69,6 +69,7 @@ dialog::backdrop{background:rgba(17,22,47,.45)}dialog[open]{animation:pop .18s e
 
 .ov{position:fixed;inset:0;background:rgba(17,22,47,.45);display:grid;place-items:center;z-index:40;padding:14px;animation:fd .15s}
 .md{width:min(480px,100%);max-height:calc(100vh - 28px);overflow:auto;background:#fff;border-radius:22px;box-shadow:0 24px 70px rgba(17,22,47,.3);animation:pop .2s ease-out}
+.md.wide{width:min(1100px,calc(100% - 28px))}
 @keyframes fd{from{opacity:0}}
 .top{position:relative;overflow:hidden}
 .top::after{content:"";position:absolute;right:-60px;top:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(79,70,229,.18),transparent 70%);pointer-events:none}
