@@ -99,3 +99,52 @@ footer{border-top:1px solid var(--ln);background:rgba(255,255,255,.7)}
 .fo{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-top:26px;padding-bottom:26px}.fo small{display:block;color:var(--mu)}
 .soc{display:flex;gap:10px}.soc a{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--so);color:var(--br);transition:.15s}
 .soc a:hover{background:var(--br);color:#fff;transform:translateY(-3px)}
+
+/* Sidebar + Detail Layout */
+.detail-layout{display:grid;grid-template-columns:380px 1fr;gap:20px;min-height:calc(100vh - 200px);margin-bottom:40px}
+.sidebar{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 160px);overflow-y:auto;padding-right:4px}
+.sidebar::-webkit-scrollbar{width:6px}.sidebar::-webkit-scrollbar-thumb{background:#d1d5e8;border-radius:3px}
+.sub-card{background:var(--sf);border:1.5px solid var(--ln);border-radius:14px;padding:14px 16px;cursor:pointer;transition:.15s;position:relative}
+.sub-card:hover{border-color:var(--br);box-shadow:0 4px 14px rgba(67,56,202,.1)}
+.sub-card.active{border-color:var(--br);background:var(--so)}
+.sub-card .name{font-weight:700;font-size:15px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.sub-card .meta{font-size:13px;color:var(--mu);display:flex;align-items:center;gap:8px}
+.sub-card .badges{display:flex;gap:6px;margin-top:8px}
+.sub-card .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;font-size:12px;font-weight:600}
+.badge.uploaded{background:var(--oks);color:var(--ok)}
+.badge.graded{background:#e8f4fd;color:#0d7dbe}
+.badge.pending{background:var(--was);color:var(--wa)}
+
+.detail-panel{background:var(--sf);border:1.5px solid var(--ln);border-radius:18px;padding:28px 32px;position:sticky;top:90px;max-height:calc(100vh - 120px);overflow-y:auto}
+.detail-panel::-webkit-scrollbar{width:6px}.detail-panel::-webkit-scrollbar-thumb{background:#d1d5e8;border-radius:3px}
+.detail-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;color:var(--mu)}
+.detail-empty svg{width:80px;height:80px;opacity:.3;margin-bottom:16px}
+
+.nilai-section{background:linear-gradient(135deg,#e0dffe,#daf4ee);border-radius:16px;padding:24px;margin:20px 0;text-align:center;position:relative;overflow:hidden}
+.nilai-section::before{content:"";position:absolute;top:-40px;right:-40px;width:140px;height:140px;background:radial-gradient(circle,rgba(255,255,255,.4),transparent 70%);border-radius:50%}
+.nilai-display{font-size:72px;font-weight:900;color:var(--br);line-height:1;margin:8px 0;text-shadow:0 4px 12px rgba(67,56,202,.15)}
+.nilai-label{font-size:14px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
+.nilai-grade{display:inline-block;margin-top:8px;padding:6px 16px;border-radius:12px;font-weight:800;font-size:16px}
+.grade-a{background:#e1f5ec;color:#0f9d6b}
+.grade-b{background:#e8f4fd;color:#0d7dbe}
+.grade-c{background:#fff1d6;color:#a86500}
+.grade-d{background:#fde8ec;color:#d1384f}
+
+.nilai-input{margin:20px 0}
+.nilai-input label{display:block;font-weight:600;margin-bottom:8px}
+.nilai-input input{width:100%;max-width:200px;text-align:center;font-size:20px;font-weight:700;padding:12px}
+
+.file-preview{background:#f9fafb;border:1px solid var(--ln);border-radius:12px;padding:12px 14px;margin:10px 0;display:flex;justify-content:space-between;align-items:center}
+.file-preview .info{flex:1;min-width:0;margin-right:12px}
+.file-preview .name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-preview .size{font-size:12px;color:var(--mu);margin-top:2px}
+.file-preview .actions{display:flex;gap:6px}
+.icon-btn{border:none;background:var(--br);color:white;width:36px;height:36px;border-radius:10px;cursor:pointer;transition:.15s;display:grid;place-items:center;font-size:18px}
+.icon-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(67,56,202,.25)}
+.icon-btn.download{background:#0d9488}.icon-btn.download:hover{box-shadow:0 4px 12px rgba(13,148,136,.25)}
+
+.user-badge{display:inline-flex;align-items:center;gap:8px;background:var(--so);border:1px solid #c9cdf0;border-radius:12px;padding:6px 12px;font-weight:600;font-size:14px}
+.user-badge .dot{width:8px;height:8px;border-radius:50%;background:#0f9d6b;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+@media(max-width:1024px){.detail-layout{grid-template-columns:1fr;gap:16px}.sidebar{max-height:none;grid-row:2}.detail-panel{position:static;max-height:none}}

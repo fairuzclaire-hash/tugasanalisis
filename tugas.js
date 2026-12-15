@@ -8,6 +8,7 @@ const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:30
 
 const P=16,CL=['#4f46e5','#0d9488','#e8590c','#d6336c','#1c7ed6','#b7791f'];
 const AKUN={nim:'240511102',name:'Fairuz Triharyadi',pw:'Papoi123'};
+const DOSEN={username:'Dosen101',password:'Dosenumc',name:'Dosen Pengampu'}; // Login dosen
 const SOS=[{k:'in',n:'LinkedIn',u:'https://www.linkedin.com/in/muhammad-fairuz-triharyadi-93a541369'},{k:'ig',n:'Instagram',u:'https://www.instagram.com/pailatte1'},{k:'tt',n:'TikTok',u:'https://www.tiktok.com/@payaruz'}];
 const APP_NAME='PayFlow';
 
@@ -53,29 +54,134 @@ function Modal({children,onClose}){useEffect(()=>{const k=e=>e.key=='Escape'&&on
  return html`<div class="ov" onClick=${e=>e.target==e.currentTarget&&onClose()}><div class="md" role="dialog" aria-modal="true">${children}</div></div>`}
 
 function Login({onViewer,onDos,onMhs}){const[r,setR]=useState(null),[n,setN]=useState(''),[p,setP]=useState(''),[e,setE]=useState('');
- const go=()=>n.trim()!=AKUN.nim||p!=AKUN.pw?setE('NIM atau kata sandi salah. Periksa lagi lalu coba masuk kembali.'):onMhs();
- const key=ev=>ev.key=='Enter'&&go();
+ const goMhs=()=>n.trim()!=AKUN.nim||p!=AKUN.pw?setE('NIM atau kata sandi salah. Periksa lagi lalu coba masuk kembali.'):onMhs();
+ const goDos=()=>n.trim()!=DOSEN.username||p!=DOSEN.password?setE('Username atau password dosen salah. Coba lagi.'):onDos();
+ const key=ev=>ev.key=='Enter'&&(r=='m'?goMhs():r=='d'?goDos():null);
  return html`<div class="lg"><section class="art"><div class="logo"><b>P</b>${APP_NAME}</div><div><h1>Kumpulkan tugas tepat waktu, tanpa ribet.</h1>
  <div style=${{marginTop:18}}><${Typing} text="Ini website pengumpulan tugas. Pilih semester, ketuk pertemuan, dan tugasmu langsung terkirim ke dosen."/></div>
  <div class="stack"><div class="sheet s1"><i></i><i></i><i></i></div><div class="sheet s2"><i></i><i></i><i></i></div><div class="sheet s3"><i></i><i></i><i></i><span class="stamp">Terkumpul</span></div></div></div><span></span></section>
  <section class="pn"><h2>Selamat datang</h2><p>Pilih peran untuk melanjutkan.</p>
  <div class="roles"><button class="role" onClick=${onViewer}><b>Viewer</b><span>Lihat tugas tanpa bisa edit</span></button>
- <button class="role" onClick=${onDos}><b>Dosen Pengampu</b><span>Lihat dan download tugas mahasiswa</span></button>
+ <button class="role" aria-pressed=${r=='d'} onClick=${()=>setR('d')}><b>Dosen Pengampu</b><span>Masuk dengan username dan password dosen</span></button>
  <button class="role" aria-pressed=${r=='m'} onClick=${()=>setR('m')}><b>Mahasiswa</b><span>Masuk dengan NIM dan kata sandi</span></button></div>
- ${r=='m'&&html`<div class="f"><label for="lN">NIM</label><input id="lN" autofocus inputmode="numeric" autocomplete="username" value=${n} onChange=${x=>setN(x.target.value)} onKeyDown=${key}/></div>
- <div class="f"><label for="lP">Kata sandi</label><input id="lP" type="password" autocomplete="current-password" value=${p} onChange=${x=>setP(x.target.value)} onKeyDown=${key}/></div>
- <div class="err" role="alert">${e}</div><button class="btn" style=${{width:'100%'}} onClick=${go}>Masuk</button>`}</section></div>`}
+ ${(r=='m'||r=='d')&&html`<div class="f"><label for="lN">${r=='d'?'Username':'NIM'}</label><input id="lN" autofocus ${r=='m'?'inputmode="numeric"':''} autocomplete="username" value=${n} onChange=${x=>setN(x.target.value)} onKeyDown=${key}/></div>
+ <div class="f"><label for="lP">${r=='d'?'Password':'Kata sandi'}</label><input id="lP" type="password" autocomplete="current-password" value=${p} onChange=${x=>setP(x.target.value)} onKeyDown=${key}/></div>
+ <div class="err" role="alert">${e}</div><button class="btn" style=${{width:'100%'}} onClick=${r=='m'?goMhs:goDos}>Masuk</button>`}</section></div>`}
 
-function PModal({mk,p,sub,stu,onClose,onSave,onDel}){
+function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  const[files,setFiles]=useState([]),[note,setNote]=useState(sub?sub.note||'':''),[err,setErr]=useState(''),[on,setOn]=useState(false),[busy,setBusy]=useState(false),inp=useRef();
+ const[selectedSub,setSelectedSub]=useState(sub||null);
+ const[nilaiInput,setNilaiInput]=useState('');
+ 
+ // Filter submissions untuk pertemuan ini
+ const pertemuanSubs = allSubs.filter(s=>s.mk==mk.id&&s.p==p);
+ 
+ useEffect(()=>{
+   if(selectedSub){
+     setNilaiInput(selectedSub.nilai!=null?selectedSub.nilai.toString():'');
+   }
+ },[selectedSub]);
+ 
  const pickFiles=fl=>{setErr('');const arr=Array.from(fl);for(const f of arr){if(f.size>10485760){setErr('Ukuran berkas melebihi 10 MB. Kompres lalu coba lagi.');return}if(!OKX.test(f.name)){setErr('Format tidak didukung. Gunakan PDF, DOCX, PPTX, XLSX, ZIP, JPG, PNG, atau TXT.');return}}setFiles(prev=>[...prev,...arr])};
  const rmFile=idx=>setFiles(prev=>prev.filter((_,i)=>i!==idx));
  const save=async()=>{if(!sub&&files.length===0)return setErr('Pilih berkas tugas terlebih dahulu.');setBusy(true);const e=await onSave(files,note);if(e){setErr(e);setBusy(false)}};
  const preview=async(f)=>{const url=URL.createObjectURL(f);window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),3000)};
  const previewSub=(fileData)=>{if(fileData.data){const b64=fileData.data.split(',')[1];const bytes=atob(b64);const arr=new Uint8Array(bytes.length);for(let i=0;i<bytes.length;i++)arr[i]=bytes.charCodeAt(i);const blob=new Blob([arr],{type:fileData.type});const url=URL.createObjectURL(blob);window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),3000)}};
  const dlSub=(fileData)=>{if(fileData.data){const a=document.createElement('a');a.href=fileData.data;a.download=fileData.name;document.body.appendChild(a);a.click();a.remove()}};
+ 
+ const saveNilai=async()=>{
+   const nilai=parseInt(nilaiInput);
+   if(isNaN(nilai)||nilai<0||nilai>100){
+     setErr('Nilai harus angka 0-100');
+     return;
+   }
+   const e=await onSaveNilai(selectedSub._id,nilai);
+   if(e){setErr(e)}else{setErr('');setSelectedSub({...selectedSub,nilai,nilaiBy:DOSEN.name,nilaiAt:new Date().toISOString()})}
+ };
+ 
+ const getGrade=n=>{
+   if(n>=85)return{grade:'A',class:'grade-a'};
+   if(n>=70)return{grade:'B',class:'grade-b'};
+   if(n>=60)return{grade:'C',class:'grade-c'};
+   return{grade:'D',class:'grade-d'}
+ };
+ 
+ // Dosen view: sidebar + detail
+ if(dos){
+   return html`<${Modal} onClose=${onClose}><div class="dh"><h2>Pertemuan ${p}</h2><p>${mk.n}, semester ${mk.s}</p></div>
+   ${pertemuanSubs.length===0?html`<div class="db"><div class="empty">Belum ada tugas yang dikumpulkan untuk pertemuan ini.</div></div>`:
+   html`<div class="db" style=${{padding:0}}>
+     <div class="detail-layout" style=${{padding:'20px 24px'}}>
+       <div class="sidebar">
+         ${pertemuanSubs.map(s=>html`<div key=${s._id} class=${'sub-card'+(selectedSub&&selectedSub._id==s._id?' active':'')} onClick=${()=>setSelectedSub(s)}>
+           <div class="name">${s.nama||'Mahasiswa'} ${s.nilai!=null?html`<span style=${{marginLeft:'auto',fontSize:13,fontWeight:800,color:'var(--br)'}}>🎯 ${s.nilai}</span>`:''}</div>
+           <div class="meta">NIM: ${s.nim||'-'} · ${fmt(s.tanggal)}</div>
+           <div class="badges">
+             <span class="badge uploaded">✓ ${s.files?.length||0} file</span>
+             ${s.nilai!=null?html`<span class="badge graded">Dinilai</span>`:html`<span class="badge pending">Belum dinilai</span>`}
+           </div>
+         </div>`)}
+       </div>
+       <div class="detail-panel">
+         ${selectedSub?html`<div>
+           <h3 style=${{margin:0,fontSize:18}}>${selectedSub.nama||'Mahasiswa'}</h3>
+           <p style=${{margin:'4px 0 16px',color:'var(--mu)',fontSize:14}}>NIM: ${selectedSub.nim||'-'} · Dikumpulkan ${fmt(selectedSub.tanggal)}</p>
+           
+           ${selectedSub.nilai!=null?html`<div class="nilai-section">
+             <div class="nilai-label">Nilai Akhir</div>
+             <div class="nilai-display">${selectedSub.nilai}</div>
+             <span class=${'nilai-grade '+getGrade(selectedSub.nilai).class}>${getGrade(selectedSub.nilai).grade}</span>
+             <p style=${{marginTop:12,fontSize:13,color:'var(--mu)'}}>Dinilai oleh ${selectedSub.nilaiBy||'Dosen'} · ${fmt(selectedSub.nilaiAt)}</p>
+           </div>`:html`<div class="nilai-input">
+             <label>Berikan Nilai (0-100)</label>
+             <div style=${{display:'flex',gap:10,alignItems:'center'}}>
+               <input type="number" min="0" max="100" value=${nilaiInput} onChange=${e=>setNilaiInput(e.target.value)} placeholder="85"/>
+               <button class="btn" onClick=${saveNilai}>Simpan Nilai</button>
+             </div>
+           </div>`}
+           
+           ${selectedSub.note&&html`<div style=${{background:'#f9fafb',border:'1px solid var(--ln)',borderRadius:12,padding:'12px 14px',margin:'16px 0'}}>
+             <b style=${{display:'block',marginBottom:6,fontSize:13}}>Catatan dari mahasiswa:</b>
+             <p style=${{margin:0,fontSize:14,color:'var(--mu)'}}>${selectedSub.note}</p>
+           </div>`}
+           
+           <h4 style=${{margin:'20px 0 10px',fontSize:15}}>Berkas Tugas (${selectedSub.files?.length||0})</h4>
+           ${selectedSub.files&&selectedSub.files.length>0?selectedSub.files.map((f,i)=>html`<div key=${i} class="file-preview">
+             <div class="info">
+               <div class="name">${f.name}</div>
+               <div class="size">${sz(f.size)}</div>
+             </div>
+             <div class="actions">
+               <button class="icon-btn" onClick=${()=>previewSub(f)} title="Preview">👁</button>
+               <button class="icon-btn download" onClick=${()=>dlSub(f)} title="Download">⬇</button>
+             </div>
+           </div>`):html`<p style=${{color:'var(--mu)',fontSize:14}}>Tidak ada berkas</p>`}
+         </div>`:html`<div class="detail-empty">
+           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+           <p>Pilih mahasiswa di sebelah kiri untuk melihat detail tugas</p>
+         </div>`}
+       </div>
+     </div>
+     <div class="err" role="alert" style=${{padding:'0 24px 12px'}}>${err}</div>
+   </div>`}
+   <div class="df"><button class="btn g" onClick=${onClose}>Tutup</button></div><//>`
+ }
+ 
+ // Mahasiswa view: upload form
  return html`<${Modal} onClose=${onClose}><div class="dh"><h2>Pertemuan ${p}</h2><p>${mk.n}, semester ${mk.s}</p></div><div class="db">
- ${sub&&sub.files&&sub.files.length>0?html`<div class="cur"><b>${sub.files.length} berkas terkumpul</b><br/><small>dikumpulkan ${fmt(sub.tanggal)}</small>${sub.note&&html`<br/>Catatan: ${sub.note}`}<div style=${{marginTop:12,display:'flex',flexDirection:'column',gap:8}}>${sub.files.map((f,i)=>html`<div key=${i} style=${{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'8px 10px',background:'#f9fafb',borderRadius:8,fontSize:13}}><span style=${{flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>${f.name} (${sz(f.size)})</span><div style=${{display:'flex',gap:6}}><button onClick=${()=>previewSub(f)} title="Preview" style=${{border:'none',background:'#4338ca',color:'white',borderRadius:6,padding:'4px 10px',cursor:'pointer',fontSize:16}}>👁</button><button onClick=${()=>dlSub(f)} title="Download" style=${{border:'none',background:'#0d9488',color:'white',borderRadius:6,padding:'4px 10px',cursor:'pointer',fontSize:16}}>⬇</button></div></div>`)}</div></div>`:sub?html`<div class="cur">Berkas belum diupload</div>`:!stu&&html`<div class="cur">Belum ada tugas yang dikumpulkan untuk pertemuan ini.</div>`}
+ ${sub&&sub.files&&sub.files.length>0?html`<div class="cur"><b>${sub.files.length} berkas terkumpul</b><br/><small>dikumpulkan ${fmt(sub.tanggal)}</small>${sub.note&&html`<br/>Catatan: ${sub.note}`}
+   ${sub.nilai!=null?html`<div class="nilai-section" style=${{marginTop:16}}>
+     <div class="nilai-label">Nilai Kamu</div>
+     <div class="nilai-display">${sub.nilai}</div>
+     <span class=${'nilai-grade '+getGrade(sub.nilai).class}>${getGrade(sub.nilai).grade}</span>
+   </div>`:''}
+   <div style=${{marginTop:12,display:'flex',flexDirection:'column',gap:8}}>${sub.files.map((f,i)=>html`<div key=${i} class="file-preview">
+     <div class="info"><div class="name">${f.name}</div><div class="size">${sz(f.size)}</div></div>
+     <div class="actions">
+       <button class="icon-btn" onClick=${()=>previewSub(f)}>👁</button>
+       <button class="icon-btn download" onClick=${()=>dlSub(f)}>⬇</button>
+     </div>
+   </div>`)}</div></div>`:sub?html`<div class="cur">Berkas belum diupload</div>`:!stu&&html`<div class="cur">Belum ada tugas yang dikumpulkan untuk pertemuan ini.</div>`}
  ${stu&&html`<div class="f"><label>${sub?'Tambah berkas (opsional)':'Berkas tugas (bisa lebih dari 1)'}</label>
   ${files.length>0?html`<div style=${{display:'flex',flexDirection:'column',gap:8,marginBottom:10}}>${files.map((f,i)=>html`<div key=${i} class="file"><span>${f.name}, ${sz(f.size)}</span><button aria-label="Preview" onClick=${()=>preview(f)} style=${{marginLeft:8,fontSize:16}}>👁</button><button aria-label="Hapus" onClick=${()=>rmFile(i)}>×</button></div>`)}</div>`:null}
   <div class=${'drop'+(on?' on':'')} tabIndex="0" role="button" onClick=${()=>inp.current.click()} onKeyDown=${e=>(e.key=='Enter'||e.key==' ')&&(e.preventDefault(),inp.current.click())}
@@ -263,30 +369,45 @@ function App(){
    }
  };
  
+ const saveNilai=async(subId,nilai)=>{
+   try{
+     await apiCall('/api/nilai',{
+       method:'POST',
+       body:JSON.stringify({subId,nilai,nilaiBy:DOSEN.name})
+     });
+     // Reload submissions
+     const data=await apiCall('/api/submissions');
+     setSubs(data);
+     notify('Nilai disimpan',`Nilai ${nilai} berhasil disimpan`);
+   }catch(e){
+     return'Gagal menyimpan nilai. Coba lagi.';
+   }
+ };
+ 
  const T=html`<div class="tsts" aria-live="polite">${ts.map(t=>html`<div class=${'ts '+t.kind} key=${t.id}><span class="ti">${t.kind=='err'?'!':html`<${Check}/>`}</span><div><b>${t.title}</b><span>${t.body}</span></div><i></i></div>`)}</div>`;
  
  if(loading)return html`<div style=${{display:'flex',justifyContent:'center',alignItems:'center',height:'100vh'}}>Loading...</div>`;
  
- if(!session)return html`<${Fragment}><${Login} onViewer=${()=>setSession({role:'viewer'})} onDos=${()=>setSession({role:'dos'})} onMhs=${()=>{setSession({role:'mhs'});notify('Berhasil masuk','Selamat datang kembali, '+AKUN.name.split(' ')[0]+'.')}}/>${T}<//>`;
+ if(!session)return html`<${Fragment}><${Login} onViewer=${()=>setSession({role:'viewer'})} onDos=${()=>{setSession({role:'dos',name:DOSEN.name});notify('Berhasil masuk','Selamat datang, '+DOSEN.name+'.')}} onMhs=${()=>{setSession({role:'mhs'});notify('Berhasil masuk','Selamat datang kembali, '+AKUN.name.split(' ')[0]+'.')}}/>${T}<//>`;
  
  const list=mk.filter(m=>m.s==sem);
  const cnt=k=>subs.filter(x=>{const m=mkOf(x.mk);return m&&m.s==k}).length;
  const viewer=session.role=='viewer';
  const stu=session.role=='mhs';
  const dosen=session.role=='dos';
- const roleLabel=viewer?'Viewer':dosen?'Dosen pengampu':AKUN.name;
+ const roleLabel=viewer?'Viewer':dosen?session.name||'Dosen':AKUN.name;
  
- return html`<${Fragment}><header><div class="wrap bar"><div class="logo"><b>P</b>${APP_NAME}</div><div class="who"><span>${roleLabel}</span><button class="btn g sm" onClick=${()=>setSession(null)}>Keluar</button></div></div></header>
+ return html`<${Fragment}><header><div class="wrap bar"><div class="logo"><b>P</b>${APP_NAME}</div><div class="who">${dosen&&html`<span class="user-badge"><span class="dot"></span>Login sebagai Dosen</span>`}<span>${roleLabel}</span><button class="btn g sm" onClick=${()=>setSession(null)}>Keluar</button></div></div></header>
  <main class="wrap"><section class="top"><h1>${stu?'Halo, '+AKUN.name.split(' ')[0]:viewer?'Dashboard Viewer':'Dashboard Dosen'}</h1>
- <p>${subs.length} tugas sudah dikumpulkan. ${stu?'Pilih semester, lalu ketuk nomor pertemuan untuk mengumpulkan tugas.':viewer?'Lihat tugas yang sudah dikumpulkan mahasiswa.':'Pilih semester, lalu ketuk nomor pertemuan yang berwarna untuk melihat dan mengunduh tugas.'}</p>
+ <p>${subs.length} tugas sudah dikumpulkan. ${stu?'Pilih semester, lalu ketuk nomor pertemuan untuk mengumpulkan tugas.':viewer?'Lihat tugas yang sudah dikumpulkan mahasiswa.':'Pilih semester, lalu ketuk nomor pertemuan yang berwarna untuk melihat dan memberikan nilai tugas mahasiswa.'}</p>
  <${Typing} text="Ini website pengumpulan tugas. Kumpulkan, cek, dan unduh tugas kuliah dengan mudah, semua dalam satu halaman."/></section>
  <nav class="sems">${[1,2,3,4,5,6,7,8].map(k=>html`<button key=${k} class="sem" aria-pressed=${sem==k} onClick=${()=>setSem(k)}>Semester ${k}${cnt(k)?html` <em>${cnt(k)}</em>`:''}</button>`)}</nav>
  <div class="grid">${list.length?list.map((m,i)=>{const n=subs.filter(s=>s.mk==m.id).length;return html`<section key=${m.id} class="mk" style=${{['--c']:CL[m.c],['--i']:i}}><div class="mh"><div><h3>${m.n}</h3><span>Semester ${m.s}</span></div>${stu&&html`<button class="x" aria-label=${'Hapus '+m.n} onClick=${()=>confirm('Yakin ingin hapus mata kuliah ini?')&&del({k:'mk',id:m.id})}>×</button>`}</div><div class="ps">${Array.from({length:P},(_,i)=>{const p=i+1,s=subOf(m.id,p),on=!!s;return html`<button key=${p} class=${'p'+(on?' on':'')} aria-label=${'Pertemuan '+p+(on?' (sudah ada tugas)':'')} onClick=${()=>setModal({t:'p',mk:m,p})}>${p}${on&&html`<${Check}/>`}</button>`})}</div>${n?html`<small class="inf" style=${{display:'block',marginTop:8,color:'var(--mu)',fontSize:13}}>${n} tugas sudah dikumpulkan</small>`:null}</section>`}):html`<p class="empty"><b>Belum ada mata kuliah di semester ${sem}</b>${stu?'Klik tombol di bawah untuk menambahkan mata kuliah.':'Mata kuliah akan muncul setelah mahasiswa menambahkannya.'}</p>`}</div>
  ${stu&&html`<button class="btn" style=${{marginTop:24}} onClick=${()=>setModal({t:'mk',sem})}>+ Tambah mata kuliah</button>`}
- ${modal&&modal.t=='p'&&html`<${PModal} mk=${modal.mk} p=${modal.p} sub=${subOf(modal.mk.id,modal.p)} stu=${stu} onClose=${()=>setModal(null)} onSave=${(f,n)=>saveSub(modal.mk.id,modal.p,f,n)} onDel=${()=>confirm('Yakin ingin hapus?')&&del({k:'sub',id:subOf(modal.mk.id,modal.p)._id})}/>`}
+ ${modal&&modal.t=='p'&&html`<${PModal} mk=${modal.mk} p=${modal.p} sub=${subOf(modal.mk.id,modal.p)} stu=${stu} dos=${dosen} allSubs=${subs} onClose=${()=>setModal(null)} onSave=${(f,n)=>saveSub(modal.mk.id,modal.p,f,n)} onDel=${()=>confirm('Yakin ingin hapus?')&&del({k:'sub',id:subOf(modal.mk.id,modal.p)._id})} onSaveNilai=${saveNilai}/>`}
  ${modal&&modal.t=='mk'&&html`<${MkModal} sem=${modal.sem} onClose=${()=>setModal(null)} onAdd=${async(n,s)=>{const newMk={s,n,c:Math.floor(Math.random()*CL.length)};try{const result=await apiCall('/api/matakuliah',{method:'POST',body:JSON.stringify(newMk)});setMk(m=>[...m,{id:result._id,s:result.s,n:result.n,c:result.c}]);setModal(null);notify('Mata kuliah ditambahkan',n)}catch(e){notify('Gagal menambah MK','Coba lagi.','err')}}}/>`}
  <${Comments} list=${comments} stu=${stu} onAdd=${addComment} onDel=${delComment}/>
- </main><footer><div class="wrap"><p>Website pengumpulan tugas kuliah oleh ${AKUN.name.split(' ')[0]}</p><div class="soc">${SOS.map(x=>html`<a key=${x.k} href=${x.u} target="_blank" rel="noopener" aria-label=${x.n}><${Ico} k=${x.k}/></a>`)}</div></div></footer>${T}<//>`;
+ </main><footer><div class="wrap fo"><div><div class="logo" style=${{marginBottom:8}}><b>P</b>${APP_NAME}</div><small>Website pengumpulan tugas kuliah oleh ${AKUN.name.split(' ')[0]}</small></div><div class="soc">${SOS.map(x=>html`<a key=${x.k} href=${x.u} target="_blank" rel="noopener" aria-label=${x.n}><${Ico} k=${x.k}/></a>`)}</div></div></footer>${T}<//>`;
 }
 
 ReactDOM.render(html`<${App}/>`,document.getElementById('root'));
