@@ -99,8 +99,11 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  const save=async()=>{
    if(!sub&&files.length===0)return setErr('Pilih berkas tugas terlebih dahulu.');
    if(!customDate)return setErr('Pilih tanggal pengumpulan.');
+   console.log('🕐 Custom date from input:', customDate); // DEBUG
+   const tanggalISO = new Date(customDate).toISOString();
+   console.log('📆 Converted to ISO:', tanggalISO); // DEBUG
    setBusy(true);
-   const e=await onSave(files,note,new Date(customDate).toISOString());
+   const e=await onSave(files,note,tanggalISO);
    if(e){setErr(e);setBusy(false)}
  };
  const preview=async(f)=>{const url=URL.createObjectURL(f);window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),3000)};
@@ -323,6 +326,7 @@ function App(){
  const ok=(a,b)=>session&&session.role=='mhs'&&notify(a,b);
  
  const saveSub=async(m,p,files,note,tanggal)=>{
+   console.log('💾 saveSub called with tanggal:', tanggal); // DEBUG
    try{
      const filesData=[];
      for(const file of files){
@@ -331,18 +335,21 @@ function App(){
      }
      
      const ex=subOf(m,p);
+     const finalTanggal = tanggal || new Date().toISOString();
+     console.log('📅 Final tanggal yang akan disave:', finalTanggal); // DEBUG
+     
      if(ex){
        // Update existing
        const updatedFiles=[...(ex.files||[]),...filesData];
        await apiCall('/api/submissions',{
          method:'POST',
-         body:JSON.stringify({...ex,files:updatedFiles,note,mk:m,p,tanggal:tanggal||new Date().toISOString()})
+         body:JSON.stringify({...ex,files:updatedFiles,note,mk:m,p,tanggal:finalTanggal})
        });
      }else{
        // Create new
        await apiCall('/api/submissions',{
          method:'POST',
-         body:JSON.stringify({mk:m,p,files:filesData,note,nim:AKUN.nim,nama:AKUN.name,tanggal:tanggal||new Date().toISOString()})
+         body:JSON.stringify({mk:m,p,files:filesData,note,nim:AKUN.nim,nama:AKUN.name,tanggal:finalTanggal})
        });
      }
      
@@ -352,6 +359,7 @@ function App(){
      setModal(null);
      ok(ex?'Perubahan disimpan':'Tugas berhasil dikumpulkan',mkOf(m).n+', pertemuan '+p);
    }catch(e){
+     console.error('❌ Error saveSub:', e); // DEBUG
      return'Gagal menyimpan ke database. Coba lagi.';
    }
  };
