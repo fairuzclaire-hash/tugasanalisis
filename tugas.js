@@ -75,6 +75,15 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  const[editMode,setEditMode]=useState(false);
  const[savingNilai,setSavingNilai]=useState(false);
  
+ // Tanggal submit - default sekarang, tapi bisa diedit mahasiswa
+ const[customDate,setCustomDate]=useState(()=>{
+   if(sub&&sub.tanggal){
+     const d=new Date(sub.tanggal);
+     return d.toISOString().slice(0,16); // Format YYYY-MM-DDTHH:MM
+   }
+   return new Date().toISOString().slice(0,16);
+ });
+ 
  // Filter submissions untuk pertemuan ini
  const pertemuanSubs = allSubs.filter(s=>s.mk==mk.id&&s.p==p);
  
@@ -87,7 +96,13 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
  
  const pickFiles=fl=>{setErr('');const arr=Array.from(fl);for(const f of arr){if(f.size>10485760){setErr('Ukuran berkas melebihi 10 MB. Kompres lalu coba lagi.');return}if(!OKX.test(f.name)){setErr('Format tidak didukung. Gunakan PDF, DOCX, PPTX, XLSX, ZIP, JPG, PNG, atau TXT.');return}}setFiles(prev=>[...prev,...arr])};
  const rmFile=idx=>setFiles(prev=>prev.filter((_,i)=>i!==idx));
- const save=async()=>{if(!sub&&files.length===0)return setErr('Pilih berkas tugas terlebih dahulu.');setBusy(true);const e=await onSave(files,note);if(e){setErr(e);setBusy(false)}};
+ const save=async()=>{
+   if(!sub&&files.length===0)return setErr('Pilih berkas tugas terlebih dahulu.');
+   if(!customDate)return setErr('Pilih tanggal pengumpulan.');
+   setBusy(true);
+   const e=await onSave(files,note,new Date(customDate).toISOString());
+   if(e){setErr(e);setBusy(false)}
+ };
  const preview=async(f)=>{const url=URL.createObjectURL(f);window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),3000)};
  const previewSub=(fileData)=>{if(fileData.data){const b64=fileData.data.split(',')[1];const bytes=atob(b64);const arr=new Uint8Array(bytes.length);for(let i=0;i<bytes.length;i++)arr[i]=bytes.charCodeAt(i);const blob=new Blob([arr],{type:fileData.type});const url=URL.createObjectURL(blob);window.open(url,'_blank');setTimeout(()=>URL.revokeObjectURL(url),3000)}};
  const dlSub=(fileData)=>{if(fileData.data){const a=document.createElement('a');a.href=fileData.data;a.download=fileData.name;document.body.appendChild(a);a.click();a.remove()}};
@@ -208,7 +223,8 @@ function PModal({mk,p,sub,stu,dos,allSubs,onClose,onSave,onDel,onSaveNilai}){
   <div class=${'drop'+(on?' on':'')} tabIndex="0" role="button" onClick=${()=>inp.current.click()} onKeyDown=${e=>(e.key=='Enter'||e.key==' ')&&(e.preventDefault(),inp.current.click())}
    onDragOver=${e=>{e.preventDefault();setOn(true)}} onDragLeave=${()=>setOn(false)} onDrop=${e=>{e.preventDefault();setOn(false);pickFiles(e.dataTransfer.files)}}><b>Pilih berkas</b> atau seret ke sini<br/><small>Bisa lebih dari 1 file · PDF, DOCX, PPTX, XLSX, ZIP, JPG, PNG, TXT · Max 10 MB/file</small></div>
   <input type="file" multiple hidden ref=${inp} accept=".pdf,.docx,.pptx,.xlsx,.zip,.jpg,.jpeg,.png,.txt" onChange=${e=>{pickFiles(e.target.files);e.target.value=''}}/></div>
- <div class="f"><label for="pk">Catatan untuk dosen (opsional)</label><textarea id="pk" rows="2" value=${note} onChange=${e=>setNote(e.target.value)}></textarea></div>`}
+ <div class="f"><label for="pk">Catatan untuk dosen (opsional)</label><textarea id="pk" rows="2" value=${note} onChange=${e=>setNote(e.target.value)}></textarea></div>
+ <div class="f"><label for="dt">Tanggal & waktu pengumpulan</label><input id="dt" type="datetime-local" value=${customDate} onChange=${e=>setCustomDate(e.target.value)}/><small style=${{display:'block',marginTop:4,color:'var(--mu)',fontSize:12}}>💡 Bisa diubah sesuai waktu kamu kumpulkan tugas</small></div>`}
  <div class="err" role="alert">${err}</div></div>
  <div class="df" style=${{flexWrap:'wrap'}}>${stu&&sub&&html`<button class="btn r" style=${{marginRight:'auto'}} onClick=${onDel}>Hapus</button>`}<button class="btn g" onClick=${onClose}>Tutup</button>${stu&&html`<button class="btn" disabled=${busy} onClick=${save}>Simpan</button>`}</div><//>`}
 
@@ -306,7 +322,7 @@ function App(){
  const notify=(title,body,kind='ok')=>{const id=Math.random();setTs(t=>[...t,{id,title,body,kind}]);setTimeout(()=>setTs(t=>t.filter(x=>x.id!=id)),4800)};
  const ok=(a,b)=>session&&session.role=='mhs'&&notify(a,b);
  
- const saveSub=async(m,p,files,note)=>{
+ const saveSub=async(m,p,files,note,tanggal)=>{
    try{
      const filesData=[];
      for(const file of files){
@@ -320,13 +336,13 @@ function App(){
        const updatedFiles=[...(ex.files||[]),...filesData];
        await apiCall('/api/submissions',{
          method:'POST',
-         body:JSON.stringify({...ex,files:updatedFiles,note,mk:m,p,tanggal:new Date().toISOString()})
+         body:JSON.stringify({...ex,files:updatedFiles,note,mk:m,p,tanggal:tanggal||new Date().toISOString()})
        });
      }else{
        // Create new
        await apiCall('/api/submissions',{
          method:'POST',
-         body:JSON.stringify({mk:m,p,files:filesData,note,nim:AKUN.nim,nama:AKUN.name,tanggal:new Date().toISOString()})
+         body:JSON.stringify({mk:m,p,files:filesData,note,nim:AKUN.nim,nama:AKUN.name,tanggal:tanggal||new Date().toISOString()})
        });
      }
      
@@ -427,7 +443,7 @@ function App(){
  <nav class="sems">${[1,2,3,4,5,6,7,8].map(k=>html`<button key=${k} class="sem" aria-pressed=${sem==k} onClick=${()=>setSem(k)}>Semester ${k}${cnt(k)?html` <em>${cnt(k)}</em>`:''}</button>`)}</nav>
  <div class="grid">${list.length?list.map((m,i)=>{const n=subs.filter(s=>s.mk==m.id).length;return html`<section key=${m.id} class="mk" style=${{['--c']:CL[m.c],['--i']:i}}><div class="mh"><div><h3>${m.n}</h3><span>Semester ${m.s}</span></div>${stu&&html`<button class="x" aria-label=${'Hapus '+m.n} onClick=${()=>confirm('Yakin ingin hapus mata kuliah ini?')&&del({k:'mk',id:m.id})}>×</button>`}</div><div class="ps">${Array.from({length:P},(_,i)=>{const p=i+1,s=subOf(m.id,p),on=!!s;return html`<button key=${p} class=${'p'+(on?' on':'')} aria-label=${'Pertemuan '+p+(on?' (sudah ada tugas)':'')} onClick=${()=>setModal({t:'p',mk:m,p})}>${p}${on&&html`<${Check}/>`}</button>`})}</div>${n?html`<small class="inf" style=${{display:'block',marginTop:8,color:'var(--mu)',fontSize:13}}>${n} tugas sudah dikumpulkan</small>`:null}</section>`}):html`<p class="empty"><b>Belum ada mata kuliah di semester ${sem}</b>${stu?'Klik tombol di bawah untuk menambahkan mata kuliah.':'Mata kuliah akan muncul setelah mahasiswa menambahkannya.'}</p>`}</div>
  ${stu&&html`<button class="btn" style=${{marginTop:24}} onClick=${()=>setModal({t:'mk',sem})}>+ Tambah mata kuliah</button>`}
- ${modal&&modal.t=='p'&&html`<${PModal} mk=${modal.mk} p=${modal.p} sub=${subOf(modal.mk.id,modal.p)} stu=${stu} dos=${dosen} allSubs=${subs} onClose=${()=>setModal(null)} onSave=${(f,n)=>saveSub(modal.mk.id,modal.p,f,n)} onDel=${()=>confirm('Yakin ingin hapus?')&&del({k:'sub',id:subOf(modal.mk.id,modal.p)._id})} onSaveNilai=${saveNilai}/>`}
+ ${modal&&modal.t=='p'&&html`<${PModal} mk=${modal.mk} p=${modal.p} sub=${subOf(modal.mk.id,modal.p)} stu=${stu} dos=${dosen} allSubs=${subs} onClose=${()=>setModal(null)} onSave=${(f,n,t)=>saveSub(modal.mk.id,modal.p,f,n,t)} onDel=${()=>confirm('Yakin ingin hapus?')&&del({k:'sub',id:subOf(modal.mk.id,modal.p)._id})} onSaveNilai=${saveNilai}/>`}
  ${modal&&modal.t=='mk'&&html`<${MkModal} sem=${modal.sem} onClose=${()=>setModal(null)} onAdd=${async(n,s)=>{const newMk={s,n,c:Math.floor(Math.random()*CL.length)};try{const result=await apiCall('/api/matakuliah',{method:'POST',body:JSON.stringify(newMk)});setMk(m=>[...m,{id:result._id,s:result.s,n:result.n,c:result.c}]);setModal(null);notify('Mata kuliah ditambahkan',n)}catch(e){notify('Gagal menambah MK','Coba lagi.','err')}}}/>`}
  <${Comments} list=${comments} stu=${stu} onAdd=${addComment} onDel=${delComment}/>
  </main><footer><div class="wrap fo"><div><div class="logo" style=${{marginBottom:8}}><b>P</b>${APP_NAME}</div><small>Website pengumpulan tugas kuliah oleh ${AKUN.name.split(' ')[0]}</small></div><div class="soc">${SOS.map(x=>html`<a key=${x.k} href=${x.u} target="_blank" rel="noopener" aria-label=${x.n}><${Ico} k=${x.k}/></a>`)}</div></div></footer>${T}<//>`;
