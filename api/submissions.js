@@ -24,16 +24,36 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      // Create new submission
+      // Create or Update submission
       const submission = req.body;
-      submission.tanggal = new Date().toISOString();
       
-      const result = await collection.insertOne(submission);
-      return res.status(201).json({ 
-        success: true, 
-        id: result.insertedId,
-        ...submission 
-      });
+      // Check if this is an update (has _id)
+      if (submission._id) {
+        const { _id, ...updateData } = submission;
+        
+        // Update existing submission
+        const { ObjectId } = require('mongodb');
+        const result = await collection.updateOne(
+          { _id: new ObjectId(_id) },
+          { $set: updateData }
+        );
+        
+        if (result.matchedCount === 0) {
+          return res.status(404).json({ error: 'Submission not found' });
+        }
+        
+        return res.status(200).json({ success: true, ...submission });
+      } else {
+        // Create new submission
+        submission.tanggal = submission.tanggal || new Date().toISOString();
+        
+        const result = await collection.insertOne(submission);
+        return res.status(201).json({ 
+          success: true, 
+          id: result.insertedId,
+          ...submission 
+        });
+      }
     }
 
     return res.status(405).json({ error: 'Method not allowed' });
